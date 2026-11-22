@@ -81,8 +81,34 @@ ul{list-style:none}
 .nav-links a{padding:8px 0;transition:color .25s}
 .nav-links a:hover{color:var(--yellow)}
 @media (min-width:821px){.nav{background:rgba(20,7,42,.6);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}}
+@media (max-width:640px){
+  html{scroll-padding-top:104px}
+  .nav .nav-in{height:auto;flex-wrap:wrap;justify-content:center;gap:2px 16px;padding:8px 0 10px}
+  .nav .gooey-nav{--gn-font:12px;--gn-x:6px;--gn-y:8px;--gn-gap:0px}
+  .nav .gooey-nav--framed{padding:3px}
+}
+@keyframes pagein{from{opacity:0}}
+.js body>*:not(.nav){animation:pagein .35s ease}
+.js .nav-links{visibility:hidden;animation:navfallback 0s linear 2s forwards}
+@keyframes navfallback{to{visibility:visible}}
 
 .hero{position:relative;padding:clamp(56px,14vh,140px) 0 clamp(56px,9vw,96px)}
+@media (max-width:820px){.hero-bg{display:none}}
+.hero-bg{
+  position:absolute;
+  top:-72px;
+  bottom:0;
+  left:50%;
+  width:100vw;
+  transform:translateX(-50%);
+  z-index:-1;
+  pointer-events:none;
+  opacity:.9;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 20%,#000 60%,transparent 100%),linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(to bottom,transparent 0,#000 20%,#000 60%,transparent 100%),linear-gradient(to right,transparent 0,#000 14%,#000 86%,transparent 100%);
+  mask-composite:intersect;
+}
 
 .sit{
   position:absolute;
@@ -241,12 +267,14 @@ ul{list-style:none}
       <a href="#favourites">Favourites</a>
       <a href="#works">Works</a>
       <a href="#elsewhere">Elsewhere</a>
+      <a href="screenshots.html">Screenshots</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap" id="top">
   <section class="hero">
+    <div class="hero-bg" aria-hidden="true"></div>
     <h1 class="name load" style="--i:0">Exi</h1>
     <p class="lead load" style="--i:1">Anti-Smart</p>
 
@@ -376,6 +404,8 @@ ul{list-style:none}
   </footer>
 </main>
 
+<script src="grainient.js"></script>
+<script src="gooey-nav.js"></script>
 <script>
 (() => {
   const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -595,7 +625,6 @@ ul{list-style:none}
   }));
   document.addEventListener('dragstart', e => e.preventDefault());
 
-  /* ---------- Discord presence (Lanyard) ---------- */
   const DISCORD_ID = '750971511401218078';
   const dot = document.getElementById('pDot');
   const label = document.getElementById('pLabel');
@@ -681,6 +710,74 @@ ul{list-style:none}
     ws.addEventListener('error', () => ws.close());
   };
   connect();
+
+  const heroGlow = {
+    colors: ['#14072a', '#2b0f52', '#6b1a8c', '#c9349b', '#f36a78'],
+    angle: 75,
+    flow: .9,
+    scale: 1.2,
+    speed: .8,
+    silk: .4,
+    grainAmount: .09,
+    grainSize: 1.3,
+    interactive: true,
+    clickSwirl: true,
+    intro: true,
+    adaptive: true,
+    minFps: 30
+  };
+  const smallScreen = matchMedia('(max-width: 820px), (hover: none) and (pointer: coarse) and (max-width: 1024px)');
+  let glow = null;
+  const syncGlow = () => {
+    if (smallScreen.matches) {
+      if (glow) { glow.destroy(); glow = null; }
+      return;
+    }
+    if (!glow && window.Grainient) glow = Grainient.mount(document.querySelector('.hero-bg'), heroGlow);
+  };
+  syncGlow();
+  smallScreen.addEventListener('change', syncGlow);
+
+  const gooey = window.GooeyNav ? GooeyNav.mount(document.querySelector('.nav-links'), {
+    active: 0,
+    theme: 'dark',
+    color: '#F36A78',
+    activeTextColor: '#14072a',
+    colors: ['#C9349B', '#F36A78', '#FF9B55', '#FFB458'],
+    size: 'md',
+    frame: true,
+    particleCount: 15,
+    spread: 56,
+    animationTime: 600,
+    timeVariance: 300,
+    gooeyness: .5,
+    wobble: .5,
+    hoverEffect: true,
+    style: {
+      '--gn-frame': 'rgba(29, 12, 58, 0.72)',
+      '--gn-frame-edge': 'rgba(253, 240, 246, 0.1)',
+      '--gn-frame-highlight': 'rgba(253, 240, 246, 0.07)',
+      '--gn-ink': '#fdf0f6',
+      '--gn-muted': '#c7b0d9'
+    }
+  }) : null;
+  if (gooey) {
+    const sections = ['about', 'favourites', 'works', 'elsewhere'].map(id => document.getElementById(id));
+    let lock = 0;
+    let queued = false;
+    gooey.element.addEventListener('click', () => { lock = performance.now() + 1000; });
+    const spy = () => {
+      queued = false;
+      if (performance.now() < lock) return;
+      let found = -1;
+      sections.forEach((el, i) => { if (el.getBoundingClientRect().top <= 140) found = i; });
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) found = sections.length - 1;
+      gooey.set(Math.max(found, 0));
+    };
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy); } }, { passive: true });
+    spy();
+    addEventListener('pageshow', e => { if (e.persisted) { lock = 0; spy(); } });
+  }
 })();
 </script>
 </body>
